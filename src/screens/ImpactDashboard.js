@@ -27,7 +27,10 @@ export default function ImpactDashboard({
   onOpenMarketplace,
 }) {
   const completedOrders = useMemo(
-    () => orders.filter((order) => order.status === 'Completed'),
+    () =>
+      orders.filter(
+        (order) => order.status === 'Completed' && order.verified === true
+      ),
     [orders]
   );
 
@@ -102,12 +105,14 @@ export default function ImpactDashboard({
       {/* Hero Verified Food Rescued Card */}
       <View style={styles.heroCard}>
         <View style={styles.heroBadge}>
-          <Text style={styles.heroBadgeText}>Sample Data • Completed Orders</Text>
+          <Text style={styles.heroBadgeText}>
+            Verified & Completed Orders Only
+          </Text>
         </View>
         <Text style={styles.heroValue}>{totalVerifiedFoodRescuedKg} kg</Text>
         <Text style={styles.heroLabel}>Total Verified Food Rescued</Text>
         <Text style={styles.heroHint}>
-          Updates automatically when sample orders are marked Completed.
+          Only orders with status Completed and verified=true are counted.
         </Text>
       </View>
 

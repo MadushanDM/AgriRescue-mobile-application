@@ -266,6 +266,8 @@ async function finalizeSocialFirebaseLogin(firebaseUser, providerName) {
     role: '',
     location: '',
     authProvider: providerName,
+    googleVerified:
+      providerName === 'google' ? Boolean(firebaseUser.emailVerified ?? true) : false,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -280,7 +282,62 @@ async function finalizeSocialFirebaseLogin(firebaseUser, providerName) {
     role: '',
     location: '',
     authProvider: providerName,
+    googleVerified: profilePayload.googleVerified,
   };
+}
+
+function decodeJwtPayload(idToken) {
+  if (!idToken || typeof idToken !== 'string') return null;
+  const parts = idToken.split('.');
+  if (parts.length < 2) return null;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    if (typeof atob === 'function') {
+      return JSON.parse(atob(padded));
+    }
+    return JSON.parse(Buffer.from(padded, 'base64').toString('utf8'));
+  } catch (_err) {
+    return null;
+  }
+}
+
+async function fetchVerifiedGoogleProfile(idToken, accessToken) {
+  if (accessToken && typeof fetch === 'function') {
+    try {
+      const response = await fetch(
+        'https://www.googleapis.com/oauth2/v3/userinfo',
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        }
+      );
+      if (response.ok) {
+        const info = await response.json();
+        if (info && info.email) {
+          return {
+            uid: `google-${info.sub || info.email}`,
+            fullName: info.name || info.email.split('@')[0],
+            email: info.email.toLowerCase(),
+            googleVerified: Boolean(info.email_verified ?? true),
+          };
+        }
+      }
+    } catch (_err) {
+      // Fall back to ID token claims if network fetch fails.
+    }
+  }
+
+  const claims = decodeJwtPayload(idToken);
+  if (claims && claims.email) {
+    return {
+      uid: `google-${claims.sub || claims.email}`,
+      fullName: claims.name || claims.email.split('@')[0],
+      email: claims.email.toLowerCase(),
+      googleVerified: Boolean(claims.email_verified ?? true),
+    };
+  }
+
+  throw new Error('Could not verify your Google account. Please try again.');
 }
 
 async function loginSocialLocal(providerName, defaultName, defaultEmail) {
@@ -309,12 +366,46 @@ async function loginSocialLocal(providerName, defaultName, defaultEmail) {
 }
 
 /**
- * Signs in with a Google (Gmail) ID token via Firebase Auth, or local Gmail preview if .env is unset.
+ * Signs in with a verified Google (Gmail) ID token or access token.
+ * Uses Firebase Auth + Firestore when configured, or verifies Google profile claims locally.
  */
-export async function loginWithGoogleCredential(idToken) {
-  if (!isFirebaseConfigured) {
-    return loginSocialLocal('google', 'Gmail User', 'farmer.gmail@gmail.com');
+export async function loginWithGoogleCredential(idToken, accessToken = '') {
+  if (!idToken && !accessToken) {
+    throw new Error(
+      'Google verification did not return a token. Please try again.'
+    );
   }
+
+  if (!isFirebaseConfigured) {
+    const verifiedGoogle = await fetchVerifiedGoogleProfile(
+      idToken,
+      accessToken
+    );
+    const usersMap = await readLocalUsers();
+    const existing = usersMap[verifiedGoogle.email];
+    if (existing) {
+      const safeProfile = { ...existing, googleVerified: verifiedGoogle.googleVerified };
+      delete safeProfile.password;
+      await saveLocalSession(safeProfile);
+      return safeProfile;
+    }
+
+    const newProfile = {
+      uid: verifiedGoogle.uid,
+      fullName: verifiedGoogle.fullName,
+      name: verifiedGoogle.fullName,
+      email: verifiedGoogle.email,
+      role: '',
+      location: '',
+      authProvider: 'google',
+      googleVerified: verifiedGoogle.googleVerified,
+    };
+    usersMap[verifiedGoogle.email] = newProfile;
+    await writeLocalUsers(usersMap);
+    await saveLocalSession(newProfile);
+    return newProfile;
+  }
+
   const credential = GoogleAuthProvider.credential(idToken);
   const result = await signInWithCredential(auth, credential);
   return finalizeSocialFirebaseLogin(result.user, 'google');

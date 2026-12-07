@@ -52,6 +52,18 @@ import {
   isGoogleOAuthConfigured,
   oauthConfig,
 } from './src/services/firebase';
+import {
+  acceptOrder,
+  createListing,
+  deleteListing,
+  placeOrderRequest,
+  subscribeAvailableListings,
+  subscribeBuyerOrders,
+  subscribeFarmerListings,
+  subscribeFarmerOrders,
+  updateListingStatus,
+  updateOrderStatus,
+} from './src/services/marketplaceService';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -62,154 +74,6 @@ const FARMER_TABS = [
   { key: 'profile', label: 'Profile', icon: '☺' },
 ];
 
-const INITIAL_FARMER_LISTINGS = [
-  {
-    id: 'farm-1',
-    name: 'Fresh Tomatoes',
-    category: 'Vegetables',
-    quantityKg: 45,
-    pricePerKg: 320,
-    qualityGrade: 'Grade A',
-    harvestDate: '2026-12-04',
-    availableUntil: '2026-12-07',
-    location: 'Kandy',
-    farmName: 'Green Valley Farm',
-    farmerRating: '4.8',
-    description:
-      'Vine-ripened red tomatoes harvested fresh in Kandy, ideal for households and local restaurants.',
-    imageEmoji: '🍅',
-    imageUri: '',
-    status: 'Available',
-  },
-  {
-    id: 'farm-2',
-    name: 'Fresh Lettuce',
-    category: 'Vegetables',
-    quantityKg: 15,
-    pricePerKg: 280,
-    qualityGrade: 'Surplus Rescue',
-    harvestDate: '2026-12-05',
-    availableUntil: '2026-12-06',
-    location: 'Nuwara Eliya',
-    farmName: 'Highland Greens',
-    farmerRating: '4.9',
-    description:
-      'Crisp highland iceberg and butter lettuce picked this morning and priced for quick rescue.',
-    imageEmoji: '🥬',
-    imageUri: '',
-    status: 'Available',
-  },
-  {
-    id: 'farm-3',
-    name: 'Organic Carrots',
-    category: 'Vegetables',
-    quantityKg: 60,
-    pricePerKg: 350,
-    qualityGrade: 'Grade A',
-    harvestDate: '2026-12-03',
-    availableUntil: '2026-12-09',
-    location: 'Dambulla',
-    farmName: 'Sunrise Harvest',
-    farmerRating: '4.7',
-    description:
-      'Sweet, crunchy carrots grown naturally with zero synthetic pesticides.',
-    imageEmoji: '🥕',
-    imageUri: '',
-    status: 'Available',
-  },
-];
-
-const INITIAL_BUYER_PRODUCTS = [
-  ...INITIAL_FARMER_LISTINGS,
-  {
-    id: 'buy-4',
-    name: 'Ripe Ambul Bananas',
-    category: 'Fruits',
-    quantityKg: 28,
-    pricePerKg: 240,
-    qualityGrade: 'Surplus Rescue',
-    harvestDate: '2026-12-04',
-    availableUntil: '2026-12-06',
-    location: 'Colombo',
-    farmName: 'Kelani Orchard',
-    farmerRating: '4.8',
-    description:
-      'Naturally ripened sweet Ambul bananas from surplus weekly harvest, ready for same-day pickup.',
-    imageEmoji: '🍌',
-    imageUri: '',
-    status: 'Available',
-  },
-  {
-    id: 'buy-5',
-    name: 'Red Nadu Rice',
-    category: 'Grains',
-    quantityKg: 80,
-    pricePerKg: 210,
-    qualityGrade: 'Grade A',
-    harvestDate: '2026-12-01',
-    availableUntil: '2026-12-20',
-    location: 'Dambulla',
-    farmName: 'Rajarata Cooperative',
-    farmerRating: '4.9',
-    description:
-      'Clean, sun-dried Red Nadu paddy milled directly by local smallholder growers.',
-    imageEmoji: '🌾',
-    imageUri: '',
-    status: 'Available',
-  },
-];
-
-const INITIAL_FARMER_ORDERS = [
-  {
-    id: 'ord-101',
-    buyerName: 'Green Leaf Bistro',
-    itemName: 'Fresh Lettuce',
-    quantityKg: 10,
-    totalLkr: 2800,
-    status: 'Pending Pickup',
-  },
-  {
-    id: 'ord-102',
-    buyerName: 'Nimal Perera',
-    itemName: 'Fresh Tomatoes',
-    quantityKg: 8,
-    totalLkr: 2560,
-    status: 'Confirmed',
-  },
-  {
-    id: 'ord-103',
-    buyerName: 'City Fresh Mart',
-    itemName: 'Organic Carrots',
-    quantityKg: 20,
-    totalLkr: 7000,
-    status: 'Pending Pickup',
-  },
-];
-
-const INITIAL_BUYER_ORDERS = [
-  {
-    id: 'b-ord-1',
-    productId: 'buy-5',
-    productName: 'Red Nadu Rice',
-    farmName: 'Rajarata Cooperative',
-    location: 'Dambulla',
-    quantityKg: 5,
-    pricePerKg: 210,
-    totalLkr: 1050,
-    orderDate: '2026-12-04',
-    imageEmoji: '🌾',
-    status: 'Completed',
-  },
-];
-
-function getTodayDateString() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState('splash');
   const [authOrigin, setAuthOrigin] = useState('login');
@@ -219,26 +83,35 @@ export default function App() {
   const [authError, setAuthError] = useState('');
 
   // Farmer state
-  const [farmerListings, setFarmerListings] = useState(INITIAL_FARMER_LISTINGS);
-  const [farmerOrders, setFarmerOrders] = useState(INITIAL_FARMER_ORDERS);
+  const [farmerListings, setFarmerListings] = useState([]);
+  const [farmerOrders, setFarmerOrders] = useState([]);
   const [farmerTab, setFarmerTab] = useState('home');
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const [suggestedCategory, setSuggestedCategory] = useState('');
 
   // Buyer state
-  const [buyerProducts, setBuyerProducts] = useState(INITIAL_BUYER_PRODUCTS);
-  const [buyerOrders, setBuyerOrders] = useState(INITIAL_BUYER_ORDERS);
+  const [buyerProducts, setBuyerProducts] = useState([]);
+  const [buyerOrders, setBuyerOrders] = useState([]);
   const [buyerTab, setBuyerTab] = useState('home');
   const [selectedProductId, setSelectedProductId] = useState('');
   const [lastPlacedOrderId, setLastPlacedOrderId] = useState('');
-  const [favorites, setFavorites] = useState({ 'farm-1': true });
+  const [favorites, setFavorites] = useState({});
   const [overlayScreen, setOverlayScreen] = useState('');
+  const [marketplaceError, setMarketplaceError] = useState('');
+  const [refreshTick, setRefreshTick] = useState(0);
 
   const [_googleRequest, googleResponse, promptGoogleAsync] =
     Google.useIdTokenAuthRequest({
-      clientId: oauthConfig.googleWebClientId || 'unconfigured',
-      androidClientId: oauthConfig.googleAndroidClientId || 'unconfigured',
-      iosClientId: oauthConfig.googleIosClientId || 'unconfigured',
+      webClientId: oauthConfig.googleWebClientId || 'unconfigured',
+      androidClientId:
+        oauthConfig.googleAndroidClientId ||
+        oauthConfig.googleWebClientId ||
+        'unconfigured',
+      iosClientId:
+        oauthConfig.googleIosClientId ||
+        oauthConfig.googleWebClientId ||
+        'unconfigured',
+      selectAccount: true,
     });
 
   const [_fbRequest, facebookResponse, promptFacebookAsync] =
@@ -268,14 +141,44 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!user?.uid) {
+      setFarmerListings((prev) => (prev.length === 0 ? prev : []));
+      setFarmerOrders((prev) => (prev.length === 0 ? prev : []));
+      setBuyerOrders((prev) => (prev.length === 0 ? prev : []));
+      const unsubAvail = subscribeAvailableListings(setBuyerProducts);
+      return unsubAvail;
+    }
+
+    const unsubFarmerListings = subscribeFarmerListings(
+      user.uid,
+      setFarmerListings
+    );
+    const unsubFarmerOrders = subscribeFarmerOrders(user.uid, setFarmerOrders);
+    const unsubBuyerProducts = subscribeAvailableListings(setBuyerProducts);
+    const unsubBuyerOrders = subscribeBuyerOrders(user.uid, setBuyerOrders);
+
+    return () => {
+      unsubFarmerListings();
+      unsubFarmerOrders();
+      unsubBuyerProducts();
+      unsubBuyerOrders();
+    };
+  }, [user?.uid, user?.role, refreshTick]);
+
+  useEffect(() => {
     if (googleResponse?.type === 'success') {
       const idToken =
         googleResponse.params?.id_token ||
-        googleResponse.authentication?.idToken;
-      if (idToken) {
+        googleResponse.authentication?.idToken ||
+        '';
+      const accessToken =
+        googleResponse.params?.access_token ||
+        googleResponse.authentication?.accessToken ||
+        '';
+      if (idToken || accessToken) {
         setAuthError('');
         setAuthLoading(true);
-        loginWithGoogleCredential(idToken)
+        loginWithGoogleCredential(idToken, accessToken)
           .then((profile) => {
             setPendingRegistration(null);
             setUser(profile);
@@ -285,7 +188,10 @@ export default function App() {
           .finally(() => setAuthLoading(false));
       }
     } else if (googleResponse?.type === 'error') {
-      setAuthError('Google (Gmail) sign-in failed. Please try again.');
+      setAuthError(
+        googleResponse.error?.message ||
+          'Google (Gmail) verification failed. Please try again.'
+      );
     }
   }, [googleResponse]);
 
@@ -314,24 +220,9 @@ export default function App() {
   const handleGoogleAuthPress = async (origin) => {
     setAuthError('');
     setAuthOrigin(origin);
-    if (!isFirebaseConfigured) {
-      setAuthLoading(true);
-      try {
-        const profile = await loginWithGoogleCredential();
-        setPendingRegistration(null);
-        setUser(profile);
-        setCurrentScreen(profile.role ? 'home' : 'roleSelection');
-      } catch (error) {
-        setAuthError(formatFirebaseError(error));
-      } finally {
-        setAuthLoading(false);
-      }
-      return;
-    }
-
     if (!isGoogleOAuthConfigured) {
       setAuthError(
-        'Google (Gmail) OAuth client IDs are not set in .env yet. Add EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID (or Android/iOS client ID).'
+        'Google Sign-In requires a Google OAuth Client ID. Add EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID (or Android/iOS Client ID) to .env and restart Expo.'
       );
       return;
     }
@@ -457,52 +348,65 @@ export default function App() {
     setIsAddingProduct(true);
   };
 
-  const handleAddProduct = (newProduct) => {
-    const enrichedProduct = {
-      ...newProduct,
-      farmName: `${user?.name || 'Local'} Farm`,
-      farmerRating: '4.9',
-      description: `Fresh ${newProduct.name.toLowerCase()} harvested on ${newProduct.harvestDate} in ${newProduct.location}.`,
-    };
-    setFarmerListings((prev) => [enrichedProduct, ...prev]);
-    setBuyerProducts((prev) => [enrichedProduct, ...prev]);
-    setIsAddingProduct(false);
-    setSuggestedCategory('');
-    setFarmerTab('listings');
+  const handleAddProduct = async (newProduct) => {
+    setMarketplaceError('');
+    try {
+      await createListing({
+        farmerId: user?.uid,
+        farmerName: user?.name || 'AgriRescue Farmer',
+        farmName: `${user?.name || 'Local'} Farm`,
+        product: newProduct,
+      });
+      setIsAddingProduct(false);
+      setSuggestedCategory('');
+      setFarmerTab('listings');
+      setRefreshTick((t) => t + 1);
+    } catch (error) {
+      setMarketplaceError(formatFirebaseError(error));
+    }
   };
 
-  const handleToggleListingSold = (listingId) => {
-    setFarmerListings((prev) =>
-      prev.map((item) =>
-        item.id === listingId
-          ? {
-              ...item,
-              status: item.status === 'Sold' ? 'Available' : 'Sold',
-            }
-          : item
-      )
-    );
+  const handleToggleListingSold = async (listingId) => {
+    const target = farmerListings.find((item) => item.id === listingId);
+    if (!target) return;
+    const nextStatus = target.status === 'Sold' ? 'Available' : 'Sold';
+    await updateListingStatus(listingId, user?.uid, nextStatus);
+    setRefreshTick((t) => t + 1);
   };
 
-  const handleRemoveListing = (listingId) => {
-    setFarmerListings((prev) => prev.filter((item) => item.id !== listingId));
-    setBuyerProducts((prev) => prev.filter((item) => item.id !== listingId));
+  const handleRemoveListing = async (listingId) => {
+    await deleteListing(listingId, user?.uid);
+    setRefreshTick((t) => t + 1);
   };
 
-  const handleToggleOrderReady = (orderId) => {
-    setFarmerOrders((prev) =>
-      prev.map((ord) =>
-        ord.id === orderId
-          ? {
-              ...ord,
-              status:
-                ord.status === 'Ready for Pickup'
-                  ? 'Pending Pickup'
-                  : 'Ready for Pickup',
-            }
-          : ord
-      )
-    );
+  const handleAcceptFarmerOrder = async (orderId) => {
+    setMarketplaceError('');
+    try {
+      await acceptOrder(orderId, user?.uid);
+      setRefreshTick((t) => t + 1);
+    } catch (error) {
+      setMarketplaceError(formatFirebaseError(error));
+    }
+  };
+
+  const handleRejectFarmerOrder = async (orderId) => {
+    setMarketplaceError('');
+    try {
+      await updateOrderStatus(orderId, user?.uid, 'Rejected');
+      setRefreshTick((t) => t + 1);
+    } catch (error) {
+      setMarketplaceError(formatFirebaseError(error));
+    }
+  };
+
+  const handleCompleteFarmerOrder = async (orderId) => {
+    setMarketplaceError('');
+    try {
+      await updateOrderStatus(orderId, user?.uid, 'Completed');
+      setRefreshTick((t) => t + 1);
+    } catch (error) {
+      setMarketplaceError(formatFirebaseError(error));
+    }
   };
 
   const toggleFavorite = (productId) => {
@@ -512,70 +416,42 @@ export default function App() {
     }));
   };
 
-  const handlePlaceOrder = ({ product, quantity, totalPrice }) => {
-    const newOrderId = `b-ord-${Date.now()}`;
-    const newOrder = {
-      id: newOrderId,
-      productId: product.id,
-      productName: product.name,
-      farmName: product.farmName || 'Local Grower',
-      location: product.location,
-      quantityKg: quantity,
-      pricePerKg: product.pricePerKg,
-      totalLkr: totalPrice,
-      orderDate: getTodayDateString(),
-      imageEmoji: product.imageEmoji || '🌱',
-      status: 'Confirmed',
-    };
-
-    setBuyerOrders((prev) => [newOrder, ...prev]);
-    setBuyerProducts((prev) =>
-      prev.map((item) => {
-        if (item.id !== product.id) return item;
-        const nextQty = Math.max(0, Number(item.quantityKg) - quantity);
-        return {
-          ...item,
-          quantityKg: nextQty,
-          status: nextQty === 0 ? 'Sold' : item.status,
-        };
-      })
-    );
-    setLastPlacedOrderId(newOrderId);
-    setSelectedProductId('');
-    setBuyerTab('orders');
-  };
-
-  const handleMarkOrderCompleted = (orderId) => {
-    setBuyerOrders((prev) =>
-      prev.map((order) =>
-        order.id === orderId ? { ...order, status: 'Completed' } : order
-      )
-    );
-  };
-
-  const handleCancelBuyerOrder = (orderId) => {
-    const targetOrder = buyerOrders.find((o) => o.id === orderId);
-    if (!targetOrder || targetOrder.status === 'Cancelled') {
-      return;
+  const handlePlaceOrder = async ({ product, quantity }) => {
+    setMarketplaceError('');
+    try {
+      const created = await placeOrderRequest({
+        buyerId: user?.uid,
+        buyerName: user?.name || 'AgriRescue Buyer',
+        listingId: product.id,
+        quantityKg: quantity,
+      });
+      setLastPlacedOrderId(created.id);
+      setSelectedProductId('');
+      setBuyerTab('orders');
+      setRefreshTick((t) => t + 1);
+    } catch (error) {
+      setMarketplaceError(formatFirebaseError(error));
     }
+  };
 
-    setBuyerOrders((prev) =>
-      prev.map((order) =>
-        order.id === orderId ? { ...order, status: 'Cancelled' } : order
-      )
-    );
-    setBuyerProducts((prev) =>
-      prev.map((item) =>
-        item.id === targetOrder.productId
-          ? {
-              ...item,
-              quantityKg:
-                Number(item.quantityKg) + Number(targetOrder.quantityKg),
-              status: 'Available',
-            }
-          : item
-      )
-    );
+  const handleMarkOrderCompleted = async (orderId) => {
+    setMarketplaceError('');
+    try {
+      await updateOrderStatus(orderId, user?.uid, 'Completed');
+      setRefreshTick((t) => t + 1);
+    } catch (error) {
+      setMarketplaceError(formatFirebaseError(error));
+    }
+  };
+
+  const handleCancelBuyerOrder = async (orderId) => {
+    setMarketplaceError('');
+    try {
+      await updateOrderStatus(orderId, user?.uid, 'Cancelled');
+      setRefreshTick((t) => t + 1);
+    } catch (error) {
+      setMarketplaceError(formatFirebaseError(error));
+    }
   };
 
   const renderProfileView = (roleLabel) => (
@@ -585,6 +461,7 @@ export default function App() {
       userLocation={user?.location || ''}
       role={roleLabel}
       isFirebaseBacked={isFirebaseConfigured && Boolean(user?.uid)}
+      googleVerified={Boolean(user?.googleVerified)}
       onUpdateProfile={handleUpdateUserProfile}
       onOpenPrimaryWork={() => {
         if (roleLabel === 'Farmer') {
@@ -632,7 +509,7 @@ export default function App() {
     if (overlayScreen === 'impactDashboard') {
       return (
         <ImpactDashboard
-          orders={buyerOrders}
+          orders={isFarmer ? farmerOrders : buyerOrders}
           listings={isFarmer ? farmerListings : buyerProducts}
           onBack={() => setOverlayScreen('')}
           onOpenMarketplace={() => {
@@ -683,50 +560,91 @@ export default function App() {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          <Text style={TYPOGRAPHY.h2}>Active Orders</Text>
+          <Text style={TYPOGRAPHY.h2}>Incoming Orders</Text>
           <Text style={styles.subScreenCaption}>
-            Sample incoming buyer orders for your listings.
+            Accept or reject buyer order requests. Accepting updates listing stock atomically.
           </Text>
 
-          <View style={styles.ordersStack}>
-            {farmerOrders.map((order) => {
-              const isReady = order.status === 'Ready for Pickup';
-              return (
-                <View key={order.id} style={COMMON_STYLES.card}>
-                  <View style={COMMON_STYLES.rowBetween}>
-                    <Text style={TYPOGRAPHY.h3}>{order.buyerName}</Text>
-                    <View
-                      style={[
-                        styles.orderStatusPill,
-                        isReady && styles.orderReadyPill,
-                      ]}
-                    >
-                      <Text
+          {marketplaceError ? (
+            <View style={styles.errorBanner}>
+              <Text style={styles.errorBannerText}>{marketplaceError}</Text>
+            </View>
+          ) : null}
+
+          {farmerOrders.length === 0 ? (
+            <View style={COMMON_STYLES.card}>
+              <Text style={TYPOGRAPHY.h3}>No order requests yet</Text>
+              <Text style={TYPOGRAPHY.caption}>
+                Buyer orders for your listings will appear here.
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.ordersStack}>
+              {farmerOrders.map((order) => {
+                const isPending = order.status === 'Pending';
+                const isAccepted = order.status === 'Accepted';
+                const isCompleted = order.status === 'Completed';
+                return (
+                  <View key={order.id} style={COMMON_STYLES.card}>
+                    <View style={COMMON_STYLES.rowBetween}>
+                      <Text style={TYPOGRAPHY.h3}>{order.buyerName}</Text>
+                      <View
                         style={[
-                          styles.orderStatusText,
-                          isReady && styles.orderReadyText,
+                          styles.orderStatusPill,
+                          (isAccepted || isCompleted) && styles.orderReadyPill,
                         ]}
                       >
-                        {order.status}
-                      </Text>
+                        <Text
+                          style={[
+                            styles.orderStatusText,
+                            (isAccepted || isCompleted) && styles.orderReadyText,
+                          ]}
+                        >
+                          {order.status}
+                        </Text>
+                      </View>
                     </View>
+                    <Text style={styles.orderMeta}>
+                      {order.productName || order.itemName} • {order.quantityKg} kg •
+                      LKR {Number(order.totalLkr).toLocaleString()}
+                    </Text>
+
+                    {isPending ? (
+                      <View style={styles.farmerOrderActions}>
+                        <CustomButton
+                          title="Accept"
+                          variant="primary"
+                          size="sm"
+                          fullWidth={false}
+                          onPress={() => handleAcceptFarmerOrder(order.id)}
+                          style={styles.orderActionBtn}
+                        />
+                        <CustomButton
+                          title="Reject"
+                          variant="outline"
+                          size="sm"
+                          fullWidth={false}
+                          onPress={() => handleRejectFarmerOrder(order.id)}
+                          style={styles.orderActionBtn}
+                        />
+                      </View>
+                    ) : null}
+
+                    {isAccepted ? (
+                      <CustomButton
+                        title="Mark Completed"
+                        variant="secondary"
+                        size="sm"
+                        fullWidth={false}
+                        onPress={() => handleCompleteFarmerOrder(order.id)}
+                        style={styles.orderActionBtn}
+                      />
+                    ) : null}
                   </View>
-                  <Text style={styles.orderMeta}>
-                    {order.itemName} • {order.quantityKg} kg • LKR{' '}
-                    {order.totalLkr.toLocaleString()}
-                  </Text>
-                  <CustomButton
-                    title={isReady ? 'Revert to Pending' : 'Mark Ready'}
-                    variant={isReady ? 'secondary' : 'outline'}
-                    size="sm"
-                    fullWidth={false}
-                    onPress={() => handleToggleOrderReady(order.id)}
-                    style={styles.orderActionBtn}
-                  />
-                </View>
-              );
-            })}
-          </View>
+                );
+              })}
+            </View>
+          )}
         </ScrollView>
       );
     }
@@ -739,7 +657,11 @@ export default function App() {
       <FarmerDashboard
         farmerName={user?.name || 'Farmer'}
         listings={farmerListings}
-        activeOrdersCount={farmerOrders.length}
+        activeOrdersCount={
+          farmerOrders.filter(
+            (o) => o.status === 'Pending' || o.status === 'Accepted'
+          ).length
+        }
         onAddProduce={() => handleOpenAddProduct('')}
         onSeeAllListings={() => setFarmerTab('listings')}
         onSelectSuggestion={(tip) =>
@@ -967,6 +889,20 @@ const styles = StyleSheet.create({
   },
   orderActionBtn: {
     marginTop: SPACING.md,
+  },
+  farmerOrderActions: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
+  errorBanner: {
+    backgroundColor: COLORS.dangerLight,
+    borderRadius: RADIUS.sm,
+    padding: SPACING.sm + 2,
+    marginBottom: SPACING.md,
+  },
+  errorBannerText: {
+    fontSize: 12,
+    color: COLORS.danger,
   },
   profileCard: {
     ...COMMON_STYLES.card,

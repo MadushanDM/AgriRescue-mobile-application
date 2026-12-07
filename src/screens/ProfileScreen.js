@@ -28,6 +28,7 @@ export default function ProfileScreen({
   userLocation = '',
   role = 'Buyer',
   isFirebaseBacked = false,
+  googleVerified = false,
   onUpdateProfile,
   onOpenPrimaryWork,
   onOpenOrders,
@@ -165,6 +166,11 @@ export default function ProfileScreen({
               {isFirebaseBacked ? 'Firebase Synced' : 'Sample Session'}
             </Text>
           </View>
+          {googleVerified ? (
+            <View style={styles.googleBadge}>
+              <Text style={styles.googleBadgeText}>Google Verified</Text>
+            </View>
+          ) : null}
         </View>
       </View>
 
@@ -324,6 +330,17 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     color: '#9A5B09',
+  },
+  googleBadge: {
+    backgroundColor: COLORS.lightGreen,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    borderRadius: RADIUS.pill,
+  },
+  googleBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.primary,
   },
   menuCard: {
     backgroundColor: COLORS.white,

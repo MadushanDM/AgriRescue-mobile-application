@@ -33,18 +33,20 @@ export default function OrdersScreen({
 
   const filteredOrders = orders.filter((order) => {
     if (selectedFilter === 'Active') {
-      return order.status === 'Confirmed' || order.status === 'Pending Pickup';
+      return order.status === 'Pending' || order.status === 'Accepted';
     }
     if (selectedFilter === 'Completed') {
       return order.status === 'Completed';
     }
     if (selectedFilter === 'Cancelled') {
-      return order.status === 'Cancelled';
+      return order.status === 'Cancelled' || order.status === 'Rejected';
     }
     return true;
   });
 
-  const nonCancelledOrders = orders.filter((o) => o.status !== 'Cancelled');
+  const nonCancelledOrders = orders.filter(
+    (o) => o.status !== 'Cancelled' && o.status !== 'Rejected'
+  );
   const totalKgRescued = nonCancelledOrders.reduce(
     (sum, o) => sum + (Number(o.quantityKg) || 0),
     0
@@ -143,8 +145,10 @@ export default function OrdersScreen({
         <View style={styles.ordersStack}>
           {filteredOrders.map((order) => {
             const isCompleted = order.status === 'Completed';
-            const isCancelled = order.status === 'Cancelled';
-            const isActive = !isCompleted && !isCancelled;
+            const isCancelled =
+              order.status === 'Cancelled' || order.status === 'Rejected';
+            const isAccepted = order.status === 'Accepted';
+            const isPending = order.status === 'Pending';
             const isNew = order.id === lastPlacedOrderId;
 
             return (
@@ -211,9 +215,9 @@ export default function OrdersScreen({
                   </Text>
                 </View>
 
-                {isActive ? (
+                {isAccepted || isPending ? (
                   <View style={styles.actionsRow}>
-                    {onMarkCompleted ? (
+                    {isAccepted && onMarkCompleted ? (
                       <CustomButton
                         title="Mark Received"
                         variant="secondary"
@@ -223,7 +227,7 @@ export default function OrdersScreen({
                       />
                     ) : null}
 
-                    {onCancelOrder ? (
+                    {isPending && onCancelOrder ? (
                       <TouchableOpacity
                         onPress={() => onCancelOrder(order.id)}
                         accessibilityRole="button"

@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    match /users/{userId} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    match /listings/{listingId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && request.resource.data.farmerId == request.auth.uid
+        && request.resource.data.quantityKg is number
+        && request.resource.data.quantityKg > 0
+        && request.resource.data.pricePerKg is number
+        && request.resource.data.pricePerKg > 0;
+
+      allow update: if isSignedIn()
+        && resource.data.farmerId == request.auth.uid
+        && request.resource.data.farmerId == resource.data.farmerId
+        && request.resource.data.quantityKg is number
+        && request.resource.data.quantityKg >= 0
+        && request.resource.data.pricePerKg is number
+        && request.resource.data.pricePerKg > 0;
+
+      allow delete: if isSignedIn()
+        && resource.data.farmerId == request.auth.uid;
+    }
+
+    match /orders/{orderId} {
+      allow read: if isSignedIn()
+        && (resource.data.buyerId == request.auth.uid
+            || resource.data.farmerId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.buyerId == request.auth.uid
+        && request.resource.data.farmerId is string
+        && request.resource.data.listingId is string
+        && request.resource.data.quantityKg is number
+        && request.resource.data.quantityKg > 0
+        && request.resource.data.status == 'Pending'
+        && request.resource.data.verified == false;
+
+      allow update: if isSignedIn()
+        && request.resource.data.buyerId == resource.data.buyerId
+        && request.resource.data.farmerId == resource.data.farmerId
+        && request.resource.data.listingId == resource.data.listingId
+        && request.resource.data.quantityKg == resource.data.quantityKg
+        && (
+          (resource.data.farmerId == request.auth.uid
+            && resource.data.status == 'Pending'
+            && request.resource.data.status in ['Accepted', 'Rejected']
+            && request.resource.data.verified == false)
+          ||
+          (resource.data.buyerId == request.auth.uid
+            && resource.data.status == 'Pending'
+            && request.resource.data.status == 'Cancelled'
+            && request.resource.data.verified == false)
+          ||
+          ((resource.data.farmerId == request.auth.uid || resource.data.buyerId == request.auth.uid)
+            && resource.data.status == 'Accepted'
+            && request.resource.data.status == 'Completed'
+            && request.resource.data.verified == true)
+        );
+
+      allow delete: if false;
+    }
+  }
+}
