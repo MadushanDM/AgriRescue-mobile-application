@@ -22,6 +22,7 @@ import {
   TYPOGRAPHY,
 } from './src/constants/styles';
 import AddProductScreen from './src/screens/AddProductScreen';
+import AIChatScreen from './src/screens/AIChatScreen';
 import AIRecommendations from './src/screens/AIRecommendations';
 import BuyerMarketplace from './src/screens/BuyerMarketplace';
 import FarmerDashboard from './src/screens/FarmerDashboard';
@@ -477,6 +478,7 @@ export default function App() {
           setBuyerTab('orders');
         }
       }}
+      onOpenAIChat={() => setOverlayScreen('aiChat')}
       onOpenAIRecommendations={() => setOverlayScreen('aiRecommendations')}
       onOpenImpactDashboard={() => setOverlayScreen('impactDashboard')}
       onSwitchRole={() => setCurrentScreen('roleSelection')}
@@ -486,6 +488,16 @@ export default function App() {
 
   const renderOverlayScreen = () => {
     const isFarmer = user?.role === 'Farmer';
+    if (overlayScreen === 'aiChat') {
+      return (
+        <AIChatScreen
+          userRole={user?.role || 'Buyer'}
+          items={isFarmer ? farmerListings : buyerProducts}
+          onBack={() => setOverlayScreen('')}
+        />
+      );
+    }
+
     if (overlayScreen === 'aiRecommendations') {
       return (
         <AIRecommendations
@@ -667,6 +679,7 @@ export default function App() {
         onSelectSuggestion={(tip) =>
           handleOpenAddProduct(tip.presetCategory || '')
         }
+        onOpenAIChat={() => setOverlayScreen('aiChat')}
         onOpenProfile={() => setFarmerTab('profile')}
       />
     );
@@ -711,6 +724,7 @@ export default function App() {
         favorites={favorites}
         onToggleFavorite={toggleFavorite}
         onSelectProduct={(item) => setSelectedProductId(item.id)}
+        onOpenAIChat={() => setOverlayScreen('aiChat')}
       />
     );
   };

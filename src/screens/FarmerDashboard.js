@@ -55,6 +55,7 @@ export default function FarmerDashboard({
   onAddProduce,
   onSeeAllListings,
   onSelectSuggestion,
+  onOpenAIChat,
   onOpenProfile,
 }) {
   const activeListings = listings.filter((item) => item.status !== 'Sold');
@@ -85,17 +86,30 @@ export default function FarmerDashboard({
           </Text>
         </View>
 
-        <TouchableOpacity
-          onPress={onOpenProfile}
-          activeOpacity={0.8}
-          accessibilityRole="button"
-          accessibilityLabel="Open farmer profile"
-          style={styles.avatarCircle}
-        >
-          <Text style={styles.avatarText}>
-            {(farmerName || 'F').charAt(0).toUpperCase()}
-          </Text>
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          {onOpenAIChat ? (
+            <TouchableOpacity
+              onPress={onOpenAIChat}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Open AI Chatbot"
+              style={styles.chatPill}
+            >
+              <Text style={styles.chatPillText}>💬 AI Chat</Text>
+            </TouchableOpacity>
+          ) : null}
+          <TouchableOpacity
+            onPress={onOpenProfile}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Open farmer profile"
+            style={styles.avatarCircle}
+          >
+            <Text style={styles.avatarText}>
+              {(farmerName || 'F').charAt(0).toUpperCase()}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Metrics Summary */}
@@ -289,6 +303,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     ...SHADOWS.soft,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  chatPill: {
+    backgroundColor: COLORS.lightGreen,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: SPACING.sm + 2,
+    paddingVertical: SPACING.xs + 2,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+  },
+  chatPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
   },
   avatarText: {
     color: COLORS.white,

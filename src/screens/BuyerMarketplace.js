@@ -29,6 +29,7 @@ export default function BuyerMarketplace({
   favorites = {},
   onToggleFavorite,
   onSelectProduct,
+  onOpenAIChat,
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -91,8 +92,21 @@ export default function BuyerMarketplace({
     >
       {/* Header */}
       <View style={styles.header}>
-        <View style={COMMON_STYLES.badge}>
-          <Text style={COMMON_STYLES.badgeText}>Fresh Surplus Marketplace</Text>
+        <View style={COMMON_STYLES.rowBetween}>
+          <View style={COMMON_STYLES.badge}>
+            <Text style={COMMON_STYLES.badgeText}>Fresh Surplus Marketplace</Text>
+          </View>
+          {onOpenAIChat ? (
+            <TouchableOpacity
+              onPress={onOpenAIChat}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Open AI Chatbot"
+              style={styles.chatPill}
+            >
+              <Text style={styles.chatPillText}>💬 AI Chat</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
         <Text style={styles.title}>Find Fresh Produce, {buyerName}</Text>
         <Text style={TYPOGRAPHY.caption}>
@@ -249,6 +263,19 @@ const styles = StyleSheet.create({
   },
   header: {
     marginBottom: SPACING.md,
+  },
+  chatPill: {
+    backgroundColor: COLORS.lightGreen,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: SPACING.sm + 2,
+    paddingVertical: SPACING.xs + 2,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+  },
+  chatPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
   },
   title: {
     ...TYPOGRAPHY.h1,

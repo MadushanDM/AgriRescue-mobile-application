@@ -32,6 +32,7 @@ export default function ProfileScreen({
   onUpdateProfile,
   onOpenPrimaryWork,
   onOpenOrders,
+  onOpenAIChat,
   onOpenAIRecommendations,
   onOpenImpactDashboard,
   onSwitchRole,
@@ -95,6 +96,15 @@ export default function ProfileScreen({
         ? 'Track incoming buyer orders'
         : 'View your food rescue orders',
       onPress: onOpenOrders,
+    },
+    {
+      key: 'aiChat',
+      icon: '💬',
+      title: 'AI Chatbot Assistant',
+      subtitle: isFarmer
+        ? 'Ask about pricing, buyers, & surplus rescue'
+        : 'Ask about produce, recipes, & orders',
+      onPress: onOpenAIChat,
     },
     {
       key: 'ai',
