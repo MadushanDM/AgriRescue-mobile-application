@@ -56,6 +56,8 @@ export default function FarmerDashboard({
   onSeeAllListings,
   onSelectSuggestion,
   onOpenAIChat,
+  onOpenNotifications,
+  unreadNotificationsCount = 0,
   onOpenProfile,
 }) {
   const activeListings = listings.filter((item) => item.status !== 'Sold');
@@ -87,6 +89,24 @@ export default function FarmerDashboard({
         </View>
 
         <View style={styles.headerActions}>
+          {onOpenNotifications ? (
+            <TouchableOpacity
+              onPress={onOpenNotifications}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Open notifications"
+              style={styles.bellButton}
+            >
+              <Text style={styles.bellIcon}>🔔</Text>
+              {unreadNotificationsCount > 0 ? (
+                <View style={styles.bellBadge}>
+                  <Text style={styles.bellBadgeText}>
+                    {unreadNotificationsCount}
+                  </Text>
+                </View>
+              ) : null}
+            </TouchableOpacity>
+          ) : null}
           {onOpenAIChat ? (
             <TouchableOpacity
               onPress={onOpenAIChat}
@@ -321,6 +341,37 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: COLORS.primary,
+  },
+  bellButton: {
+    position: 'relative',
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bellIcon: {
+    fontSize: 16,
+  },
+  bellBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: COLORS.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  bellBadgeText: {
+    color: COLORS.white,
+    fontSize: 10,
+    fontWeight: '800',
   },
   avatarText: {
     color: COLORS.white,

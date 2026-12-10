@@ -30,6 +30,8 @@ export default function BuyerMarketplace({
   onToggleFavorite,
   onSelectProduct,
   onOpenAIChat,
+  onOpenNotifications,
+  unreadNotificationsCount = 0,
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -96,17 +98,37 @@ export default function BuyerMarketplace({
           <View style={COMMON_STYLES.badge}>
             <Text style={COMMON_STYLES.badgeText}>Fresh Surplus Marketplace</Text>
           </View>
-          {onOpenAIChat ? (
-            <TouchableOpacity
-              onPress={onOpenAIChat}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="Open AI Chatbot"
-              style={styles.chatPill}
-            >
-              <Text style={styles.chatPillText}>💬 AI Chat</Text>
-            </TouchableOpacity>
-          ) : null}
+          <View style={styles.headerButtonsRow}>
+            {onOpenNotifications ? (
+              <TouchableOpacity
+                onPress={onOpenNotifications}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Open notifications"
+                style={styles.bellButton}
+              >
+                <Text style={styles.bellIcon}>🔔</Text>
+                {unreadNotificationsCount > 0 ? (
+                  <View style={styles.bellBadge}>
+                    <Text style={styles.bellBadgeText}>
+                      {unreadNotificationsCount}
+                    </Text>
+                  </View>
+                ) : null}
+              </TouchableOpacity>
+            ) : null}
+            {onOpenAIChat ? (
+              <TouchableOpacity
+                onPress={onOpenAIChat}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Open AI Chatbot"
+                style={styles.chatPill}
+              >
+                <Text style={styles.chatPillText}>💬 AI Chat</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
         </View>
         <Text style={styles.title}>Find Fresh Produce, {buyerName}</Text>
         <Text style={TYPOGRAPHY.caption}>
@@ -276,6 +298,42 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: COLORS.primary,
+  },
+  headerButtonsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  bellButton: {
+    position: 'relative',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bellIcon: {
+    fontSize: 16,
+  },
+  bellBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: COLORS.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  bellBadgeText: {
+    color: COLORS.white,
+    fontSize: 10,
+    fontWeight: '800',
   },
   title: {
     ...TYPOGRAPHY.h1,

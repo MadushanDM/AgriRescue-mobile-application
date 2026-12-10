@@ -14,7 +14,7 @@ import { COMMON_STYLES, RADIUS, SHADOWS, SPACING, TYPOGRAPHY } from '../constant
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Registration screen for creating a sample AgriRescue account
+ * Registration screen for creating an AgriRescue account
  * before proceeding to Farmer/Buyer role selection.
  */
 export default function RegisterScreen({
@@ -22,8 +22,6 @@ export default function RegisterScreen({
   authError = '',
   onBack,
   onRegisterSuccess,
-  onGoogleRegister,
-  onFacebookRegister,
   onNavigateToLogin,
 }) {
   const [fullName, setFullName] = useState('');
@@ -65,20 +63,6 @@ export default function RegisterScreen({
         password,
         authMethod: 'email',
       });
-    }
-  };
-
-  const handleGooglePress = () => {
-    setErrors({});
-    if (onGoogleRegister) {
-      onGoogleRegister();
-    }
-  };
-
-  const handleFacebookPress = () => {
-    setErrors({});
-    if (onFacebookRegister) {
-      onFacebookRegister();
     }
   };
 
@@ -163,31 +147,6 @@ export default function RegisterScreen({
           loading={loading}
           onPress={handleSignUp}
           style={styles.signUpButton}
-        />
-
-        <View style={styles.dividerRow}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>or</Text>
-          <View style={styles.dividerLine} />
-        </View>
-
-        <CustomButton
-          title="Continue with Google (Gmail)"
-          variant="outline"
-          size="md"
-          leftIcon="G"
-          disabled={loading}
-          onPress={handleGooglePress}
-          style={styles.socialButton}
-        />
-
-        <CustomButton
-          title="Continue with Facebook"
-          variant="outline"
-          size="md"
-          leftIcon="f"
-          disabled={loading}
-          onPress={handleFacebookPress}
         />
       </View>
 

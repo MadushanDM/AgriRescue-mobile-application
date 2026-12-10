@@ -15,8 +15,10 @@ import { db, isFirebaseConfigured } from './firebase';
 
 const LISTINGS_COLLECTION = 'listings';
 const ORDERS_COLLECTION = 'orders';
+const REVIEWS_COLLECTION = 'reviews';
 const LOCAL_LISTINGS_KEY = '@agrirescue_local_listings_v1';
 const LOCAL_ORDERS_KEY = '@agrirescue_local_orders_v1';
+const LOCAL_REVIEWS_KEY = '@agrirescue_local_reviews_v1';
 
 const SEED_LISTINGS = [
   {
@@ -140,6 +142,9 @@ export async function createListing({
   farmerId,
   farmerName,
   farmName,
+  farmerContact = '',
+  farmerPhotoUri = '',
+  farmerExperience = '',
   product,
 }) {
   if (!farmerId) {
@@ -158,6 +163,9 @@ export async function createListing({
     farmerId,
     farmerName: farmerName || 'AgriRescue Farmer',
     farmName: farmName || `${farmerName || 'Local'} Farm`,
+    farmerContact: farmerContact || '',
+    farmerPhotoUri: farmerPhotoUri || '',
+    farmerExperience: farmerExperience || '',
     farmerRating: '4.9',
     name: product.name.trim(),
     category: product.category,
@@ -476,6 +484,125 @@ export async function updateOrderStatus(orderId, actorUid, nextStatus) {
     status: nextStatus,
     verified: isCompleted,
     updatedAt: serverTimestamp(),
+  });
+}
+
+/**
+ * Updates tracking number and delivery service on an Accepted order (Farmer only).
+ */
+export async function updateOrderTracking(
+  orderId,
+  farmerId,
+  { trackingNumber, deliveryService }
+) {
+  if (!orderId || !farmerId) {
+    throw new Error('Order ID and farmer UID are required.');
+  }
+  const trimmedTracking = String(trackingNumber || '').trim();
+  const trimmedService = String(deliveryService || '').trim();
+  if (!trimmedTracking || !trimmedService) {
+    throw new Error('Tracking number and delivery service are required.');
+  }
+
+  if (!isFirebaseConfigured) {
+    const orders = await readLocalArray(LOCAL_ORDERS_KEY, []);
+    const nextOrders = orders.map((o) => {
+      if (o.id !== orderId) return o;
+      if (o.farmerId !== farmerId) {
+        throw new Error('Only the seller can update tracking details.');
+      }
+      return {
+        ...o,
+        trackingNumber: trimmedTracking,
+        deliveryService: trimmedService,
+      };
+    });
+    await writeLocalArray(LOCAL_ORDERS_KEY, nextOrders);
+    return;
+  }
+
+  await updateDoc(doc(db, ORDERS_COLLECTION, orderId), {
+    trackingNumber: trimmedTracking,
+    deliveryService: trimmedService,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+/**
+ * Submits a 1-5 star review about a seller after an order is Completed.
+ */
+export async function submitSellerReview({
+  orderId,
+  sellerId,
+  buyerId,
+  buyerName,
+  productName = '',
+  rating,
+  comment = '',
+}) {
+  const numericRating = Number(rating);
+  if (!orderId || !sellerId || !buyerId) {
+    throw new Error('Order, seller, and buyer IDs are required.');
+  }
+  if (!Number.isFinite(numericRating) || numericRating < 1 || numericRating > 5) {
+    throw new Error('Please select a star rating between 1 and 5.');
+  }
+
+  const reviewRecord = {
+    orderId,
+    sellerId,
+    buyerId,
+    buyerName: buyerName || 'AgriRescue Buyer',
+    productName,
+    rating: numericRating,
+    comment: String(comment || '').trim(),
+    createdAtDate: getTodayDateString(),
+  };
+
+  if (!isFirebaseConfigured) {
+    const reviews = await readLocalArray(LOCAL_REVIEWS_KEY, []);
+    const newReview = { id: `rev-${Date.now()}`, ...reviewRecord };
+    await writeLocalArray(LOCAL_REVIEWS_KEY, [newReview, ...reviews]);
+
+    const orders = await readLocalArray(LOCAL_ORDERS_KEY, []);
+    const nextOrders = orders.map((o) =>
+      o.id === orderId
+        ? {
+            ...o,
+            reviewed: true,
+            reviewRating: numericRating,
+            reviewComment: reviewRecord.comment,
+          }
+        : o
+    );
+    await writeLocalArray(LOCAL_ORDERS_KEY, nextOrders);
+    return newReview;
+  }
+
+  const ref = await addDoc(collection(db, REVIEWS_COLLECTION), {
+    ...reviewRecord,
+    createdAt: serverTimestamp(),
+  });
+  await updateDoc(doc(db, ORDERS_COLLECTION, orderId), {
+    reviewed: true,
+    reviewRating: numericRating,
+    reviewComment: reviewRecord.comment,
+    updatedAt: serverTimestamp(),
+  });
+  return { id: ref.id, ...reviewRecord };
+}
+
+/**
+ * Subscribes to all reviews across sellers (so buyers and sellers can view ratings).
+ */
+export function subscribeAllReviews(onUpdate) {
+  if (!isFirebaseConfigured) {
+    readLocalArray(LOCAL_REVIEWS_KEY, []).then(onUpdate);
+    return () => {};
+  }
+
+  return onSnapshot(collection(db, REVIEWS_COLLECTION), (snapshot) => {
+    onUpdate(mapSnapshotDocs(snapshot));
   });
 }
 

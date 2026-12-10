@@ -24,6 +24,7 @@ import {
  */
 export default function ProductDetails({
   product,
+  sellerReviews = [],
   isFavorite = false,
   onToggleFavorite,
   onBack,
@@ -49,6 +50,13 @@ export default function ProductDetails({
   const unitPrice = Number(product.pricePerKg) || 0;
   const totalPrice = quantity * unitPrice;
   const isOutOfStock = maxAvailable <= 0;
+  const averageRating =
+    sellerReviews.length > 0
+      ? (
+          sellerReviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) /
+          sellerReviews.length
+        ).toFixed(1)
+      : product.farmerRating || '';
 
   const handleDecrement = () => {
     setQuantity((prev) => Math.max(1, prev - 1));
@@ -164,15 +172,23 @@ export default function ProductDetails({
             ) : null}
           </View>
 
-          {/* Farmer Information Card */}
+          {/* Farmer / Seller Information Card */}
           <View style={styles.farmerCard}>
-            <View style={styles.farmerAvatar}>
-              <Text style={styles.farmerAvatarText}>
-                {(product.farmName || product.farmerName || 'F')
-                  .charAt(0)
-                  .toUpperCase()}
-              </Text>
-            </View>
+            {product.farmerPhotoUri ? (
+              <Image
+                source={{ uri: product.farmerPhotoUri }}
+                style={styles.farmerAvatarImage}
+                resizeMode="cover"
+              />
+            ) : (
+              <View style={styles.farmerAvatar}>
+                <Text style={styles.farmerAvatarText}>
+                  {(product.farmName || product.farmerName || 'F')
+                    .charAt(0)
+                    .toUpperCase()}
+                </Text>
+              </View>
+            )}
 
             <View style={styles.farmerInfo}>
               <Text style={styles.farmerName}>
@@ -180,8 +196,18 @@ export default function ProductDetails({
               </Text>
               <Text style={styles.farmerMeta}>
                 📍 {product.location}
-                {product.farmerRating ? ` • ★ ${product.farmerRating}` : ''}
+                {averageRating
+                  ? ` • ★ ${averageRating}${sellerReviews.length ? ` (${sellerReviews.length})` : ''}`
+                  : ''}
               </Text>
+              {product.farmerContact ? (
+                <Text style={styles.farmerMeta}>📞 {product.farmerContact}</Text>
+              ) : null}
+              {product.farmerExperience ? (
+                <Text style={styles.farmerDates}>
+                  🌾 {product.farmerExperience}
+                </Text>
+              ) : null}
               {product.harvestDate || product.availableUntil ? (
                 <Text style={styles.farmerDates}>
                   Harvested: {product.harvestDate || 'Today'} • Available until:{' '}
@@ -190,6 +216,28 @@ export default function ProductDetails({
               ) : null}
             </View>
           </View>
+
+          {sellerReviews.length > 0 ? (
+            <View style={styles.sectionCard}>
+              <Text style={styles.sectionTitle}>
+                Seller Reviews ({sellerReviews.length})
+              </Text>
+              {sellerReviews.slice(0, 3).map((rev) => (
+                <View key={rev.id} style={styles.reviewRow}>
+                  <View style={COMMON_STYLES.rowBetween}>
+                    <Text style={TYPOGRAPHY.bodyMedium}>{rev.buyerName}</Text>
+                    <Text style={styles.reviewStars}>
+                      {'★'.repeat(rev.rating)}
+                      {'☆'.repeat(5 - rev.rating)}
+                    </Text>
+                  </View>
+                  {rev.comment ? (
+                    <Text style={TYPOGRAPHY.caption}>{rev.comment}</Text>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          ) : null}
 
           {/* Product Description */}
           <View style={styles.sectionCard}>
@@ -434,6 +482,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.md,
+  },
+  farmerAvatarImage: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    marginRight: SPACING.md,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
+  },
+  reviewRow: {
+    paddingVertical: SPACING.xs + 2,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  reviewStars: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.accent,
   },
   farmerAvatarText: {
     color: COLORS.white,

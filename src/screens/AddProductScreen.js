@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import * as ImagePicker from 'expo-image-picker';
 import {
   Image,
   ScrollView,
@@ -65,6 +66,68 @@ export default function AddProductScreen({
   const clearError = (field) => {
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: '' }));
+    }
+  };
+
+  const handleTakePhoto = async () => {
+    try {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== 'granted') {
+        setErrors((prev) => ({
+          ...prev,
+          productImage: 'Camera permission is required to take a product photo.',
+        }));
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.7,
+      });
+
+      if (!result.canceled && result.assets?.[0]?.uri) {
+        setCustomImageUri(result.assets[0].uri);
+        clearError('productImage');
+      }
+    } catch (_err) {
+      setErrors((prev) => ({
+        ...prev,
+        productImage: 'Could not open device camera.',
+      }));
+    }
+  };
+
+  const handlePickFromGallery = async () => {
+    try {
+      const { status } =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        setErrors((prev) => ({
+          ...prev,
+          productImage:
+            'Gallery permission is required to choose a product photo.',
+        }));
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.7,
+      });
+
+      if (!result.canceled && result.assets?.[0]?.uri) {
+        setCustomImageUri(result.assets[0].uri);
+        clearError('productImage');
+      }
+    } catch (_err) {
+      setErrors((prev) => ({
+        ...prev,
+        productImage: 'Could not open photo gallery.',
+      }));
     }
   };
 
@@ -223,11 +286,43 @@ export default function AddProductScreen({
             <View style={styles.emptyImageView}>
               <Text style={styles.cameraIcon}>📷</Text>
               <Text style={styles.emptyImageText}>
-                Choose a produce photo below or paste an image URL
+                Take a photo with camera, choose from gallery, or pick a preset below
               </Text>
             </View>
           )}
         </View>
+
+        <View style={styles.photoActionsRow}>
+          <CustomButton
+            title="Take Photo"
+            variant="secondary"
+            size="sm"
+            leftIcon="📷"
+            onPress={handleTakePhoto}
+            accessibilityLabel="Take photo with camera"
+            style={styles.photoActionBtn}
+          />
+          <CustomButton
+            title="Gallery"
+            variant="outline"
+            size="sm"
+            leftIcon="🖼"
+            onPress={handlePickFromGallery}
+            accessibilityLabel="Choose photo from gallery"
+            style={styles.photoActionBtn}
+          />
+        </View>
+
+        {customImageUri.trim() ? (
+          <TouchableOpacity
+            onPress={() => setCustomImageUri('')}
+            accessibilityRole="button"
+            accessibilityLabel="Remove selected photo"
+            style={styles.removePhotoBtn}
+          >
+            <Text style={styles.removePhotoText}>Remove Photo</Text>
+          </TouchableOpacity>
+        ) : null}
 
         <View style={styles.presetGrid}>
           {SAMPLE_IMAGE_PRESETS.map((preset) => {
@@ -498,6 +593,23 @@ const styles = StyleSheet.create({
   emptyImageText: {
     ...TYPOGRAPHY.caption,
     textAlign: 'center',
+  },
+  photoActionsRow: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+    marginBottom: SPACING.md,
+  },
+  photoActionBtn: {
+    flex: 1,
+  },
+  removePhotoBtn: {
+    alignSelf: 'flex-end',
+    marginBottom: SPACING.sm,
+  },
+  removePhotoText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.danger,
   },
   presetGrid: {
     flexDirection: 'row',

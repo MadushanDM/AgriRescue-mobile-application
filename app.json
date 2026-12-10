@@ -22,7 +22,14 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow AgriRescue to access your photo gallery to upload produce photos.",
+          "cameraPermission": "Allow AgriRescue to use your camera to take produce photos."
+        }
+      ]
     ]
   }
 }

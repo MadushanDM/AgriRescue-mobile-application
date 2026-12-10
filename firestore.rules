@@ -69,5 +69,22 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+
+    match /reviews/{reviewId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.buyerId == request.auth.uid
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5;
+      allow update, delete: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow read, update: if isSignedIn()
+        && resource.data.recipientUid == request.auth.uid;
+      allow create: if isSignedIn();
+      allow delete: if false;
+    }
   }
 }

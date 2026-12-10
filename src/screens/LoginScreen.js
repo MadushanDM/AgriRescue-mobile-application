@@ -14,16 +14,14 @@ import { COMMON_STYLES, RADIUS, SHADOWS, SPACING, TYPOGRAPHY } from '../constant
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Login screen with sample email/password validation, demo quick-fill,
- * forgot-password feedback, and temporary Google sign-in action.
+ * Login screen with email/password validation, demo quick-fill,
+ * and forgot-password reset support.
  */
 export default function LoginScreen({
   loading = false,
   authError = '',
   onBack,
   onLoginSuccess,
-  onGoogleLogin,
-  onFacebookLogin,
   onForgotPassword,
   onNavigateToRegister,
 }) {
@@ -111,22 +109,6 @@ export default function LoginScreen({
     setInfoMessage(
       `Password reset instructions sent to ${trimmedEmail}.`
     );
-  };
-
-  const handleGooglePress = () => {
-    setErrors({});
-    setInfoMessage('');
-    if (onGoogleLogin) {
-      onGoogleLogin();
-    }
-  };
-
-  const handleFacebookPress = () => {
-    setErrors({});
-    setInfoMessage('');
-    if (onFacebookLogin) {
-      onFacebookLogin();
-    }
   };
 
   return (
@@ -220,31 +202,6 @@ export default function LoginScreen({
           loading={loading}
           onPress={handleLogin}
           style={styles.loginButton}
-        />
-
-        <View style={styles.dividerRow}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>or</Text>
-          <View style={styles.dividerLine} />
-        </View>
-
-        <CustomButton
-          title="Continue with Google (Gmail)"
-          variant="outline"
-          size="md"
-          leftIcon="G"
-          disabled={loading}
-          onPress={handleGooglePress}
-          style={styles.socialButton}
-        />
-
-        <CustomButton
-          title="Continue with Facebook"
-          variant="outline"
-          size="md"
-          leftIcon="f"
-          disabled={loading}
-          onPress={handleFacebookPress}
         />
       </View>
 

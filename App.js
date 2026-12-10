@@ -1,7 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import * as Facebook from 'expo-auth-session/providers/facebook';
-import * as Google from 'expo-auth-session/providers/google';
-import * as WebBrowser from 'expo-web-browser';
 import { StatusBar } from 'expo-status-bar';
 import {
   Platform,
@@ -9,10 +6,12 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import BottomNavigation from './src/components/BottomNavigation';
 import CustomButton from './src/components/CustomButton';
+import InputField from './src/components/InputField';
 import { COLORS } from './src/constants/colors';
 import {
   COMMON_STYLES,
@@ -29,6 +28,7 @@ import FarmerDashboard from './src/screens/FarmerDashboard';
 import ImpactDashboard from './src/screens/ImpactDashboard';
 import LoginScreen from './src/screens/LoginScreen';
 import MyListingsScreen from './src/screens/MyListingsScreen';
+import NotificationsScreen from './src/screens/NotificationsScreen';
 import OrdersScreen from './src/screens/OrdersScreen';
 import ProductDetails from './src/screens/ProductDetails';
 import ProfileScreen from './src/screens/ProfileScreen';
@@ -39,34 +39,34 @@ import WelcomeScreen from './src/screens/WelcomeScreen';
 import {
   formatFirebaseError,
   loginUser,
-  loginWithFacebookCredential,
-  loginWithGoogleCredential,
   logoutUser,
   registerUser,
   resetPassword,
   subscribeToAuthChanges,
   updateUserProfile,
 } from './src/services/authService';
-import {
-  isFacebookOAuthConfigured,
-  isFirebaseConfigured,
-  isGoogleOAuthConfigured,
-  oauthConfig,
-} from './src/services/firebase';
+import { isFirebaseConfigured } from './src/services/firebase';
 import {
   acceptOrder,
   createListing,
   deleteListing,
   placeOrderRequest,
+  submitSellerReview,
+  subscribeAllReviews,
   subscribeAvailableListings,
   subscribeBuyerOrders,
   subscribeFarmerListings,
   subscribeFarmerOrders,
   updateListingStatus,
   updateOrderStatus,
+  updateOrderTracking,
 } from './src/services/marketplaceService';
-
-WebBrowser.maybeCompleteAuthSession();
+import {
+  createNotification,
+  markAllNotificationsRead,
+  markNotificationRead,
+  subscribeNotifications,
+} from './src/services/notificationService';
 
 const FARMER_TABS = [
   { key: 'home', label: 'Home', icon: '⌂' },
@@ -100,25 +100,11 @@ export default function App() {
   const [overlayScreen, setOverlayScreen] = useState('');
   const [marketplaceError, setMarketplaceError] = useState('');
   const [refreshTick, setRefreshTick] = useState(0);
-
-  const [_googleRequest, googleResponse, promptGoogleAsync] =
-    Google.useIdTokenAuthRequest({
-      webClientId: oauthConfig.googleWebClientId || 'unconfigured',
-      androidClientId:
-        oauthConfig.googleAndroidClientId ||
-        oauthConfig.googleWebClientId ||
-        'unconfigured',
-      iosClientId:
-        oauthConfig.googleIosClientId ||
-        oauthConfig.googleWebClientId ||
-        'unconfigured',
-      selectAccount: true,
-    });
-
-  const [_fbRequest, facebookResponse, promptFacebookAsync] =
-    Facebook.useAuthRequest({
-      clientId: oauthConfig.facebookAppId || 'unconfigured',
-    });
+  const [notifications, setNotifications] = useState([]);
+  const [reviews, setReviews] = useState([]);
+  const [editingTrackingOrderId, setEditingTrackingOrderId] = useState('');
+  const [trackingNumberInput, setTrackingNumberInput] = useState('');
+  const [deliveryServiceInput, setDeliveryServiceInput] = useState('');
 
   useEffect(() => {
     const unsubscribe = subscribeToAuthChanges((profile) => {
@@ -142,10 +128,16 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const unsubReviews = subscribeAllReviews(setReviews);
+    return unsubReviews;
+  }, [refreshTick]);
+
+  useEffect(() => {
     if (!user?.uid) {
       setFarmerListings((prev) => (prev.length === 0 ? prev : []));
       setFarmerOrders((prev) => (prev.length === 0 ? prev : []));
       setBuyerOrders((prev) => (prev.length === 0 ? prev : []));
+      setNotifications((prev) => (prev.length === 0 ? prev : []));
       const unsubAvail = subscribeAvailableListings(setBuyerProducts);
       return unsubAvail;
     }
@@ -157,105 +149,19 @@ export default function App() {
     const unsubFarmerOrders = subscribeFarmerOrders(user.uid, setFarmerOrders);
     const unsubBuyerProducts = subscribeAvailableListings(setBuyerProducts);
     const unsubBuyerOrders = subscribeBuyerOrders(user.uid, setBuyerOrders);
+    const unsubNotifications = subscribeNotifications(
+      user.uid,
+      setNotifications
+    );
 
     return () => {
       unsubFarmerListings();
       unsubFarmerOrders();
       unsubBuyerProducts();
       unsubBuyerOrders();
+      unsubNotifications();
     };
   }, [user?.uid, user?.role, refreshTick]);
-
-  useEffect(() => {
-    if (googleResponse?.type === 'success') {
-      const idToken =
-        googleResponse.params?.id_token ||
-        googleResponse.authentication?.idToken ||
-        '';
-      const accessToken =
-        googleResponse.params?.access_token ||
-        googleResponse.authentication?.accessToken ||
-        '';
-      if (idToken || accessToken) {
-        setAuthError('');
-        setAuthLoading(true);
-        loginWithGoogleCredential(idToken, accessToken)
-          .then((profile) => {
-            setPendingRegistration(null);
-            setUser(profile);
-            setCurrentScreen(profile.role ? 'home' : 'roleSelection');
-          })
-          .catch((error) => setAuthError(formatFirebaseError(error)))
-          .finally(() => setAuthLoading(false));
-      }
-    } else if (googleResponse?.type === 'error') {
-      setAuthError(
-        googleResponse.error?.message ||
-          'Google (Gmail) verification failed. Please try again.'
-      );
-    }
-  }, [googleResponse]);
-
-  useEffect(() => {
-    if (facebookResponse?.type === 'success') {
-      const accessToken =
-        facebookResponse.params?.access_token ||
-        facebookResponse.authentication?.accessToken;
-      if (accessToken) {
-        setAuthError('');
-        setAuthLoading(true);
-        loginWithFacebookCredential(accessToken)
-          .then((profile) => {
-            setPendingRegistration(null);
-            setUser(profile);
-            setCurrentScreen(profile.role ? 'home' : 'roleSelection');
-          })
-          .catch((error) => setAuthError(formatFirebaseError(error)))
-          .finally(() => setAuthLoading(false));
-      }
-    } else if (facebookResponse?.type === 'error') {
-      setAuthError('Facebook verification failed. Please try again.');
-    }
-  }, [facebookResponse]);
-
-  const handleGoogleAuthPress = async (origin) => {
-    setAuthError('');
-    setAuthOrigin(origin);
-    if (!isGoogleOAuthConfigured) {
-      setAuthError(
-        'Google Sign-In requires a Google OAuth Client ID. Add EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID (or Android/iOS Client ID) to .env and restart Expo.'
-      );
-      return;
-    }
-    await promptGoogleAsync();
-  };
-
-  const handleFacebookAuthPress = async (origin) => {
-    setAuthError('');
-    setAuthOrigin(origin);
-    if (!isFirebaseConfigured) {
-      setAuthLoading(true);
-      try {
-        const profile = await loginWithFacebookCredential();
-        setPendingRegistration(null);
-        setUser(profile);
-        setCurrentScreen(profile.role ? 'home' : 'roleSelection');
-      } catch (error) {
-        setAuthError(formatFirebaseError(error));
-      } finally {
-        setAuthLoading(false);
-      }
-      return;
-    }
-
-    if (!isFacebookOAuthConfigured) {
-      setAuthError(
-        'Facebook App ID is not set in .env yet. Add EXPO_PUBLIC_FACEBOOK_APP_ID to enable live Facebook verification.'
-      );
-      return;
-    }
-    await promptFacebookAsync();
-  };
 
   const handleForgotPassword = async (email) => {
     try {
@@ -356,6 +262,9 @@ export default function App() {
         farmerId: user?.uid,
         farmerName: user?.name || 'AgriRescue Farmer',
         farmName: `${user?.name || 'Local'} Farm`,
+        farmerContact: user?.contactNumber || '',
+        farmerPhotoUri: user?.photoUri || '',
+        farmerExperience: user?.experience || '',
         product: newProduct,
       });
       setIsAddingProduct(false);
@@ -383,7 +292,18 @@ export default function App() {
   const handleAcceptFarmerOrder = async (orderId) => {
     setMarketplaceError('');
     try {
+      const targetOrder = farmerOrders.find((o) => o.id === orderId);
       await acceptOrder(orderId, user?.uid);
+      if (targetOrder?.buyerId) {
+        await createNotification({
+          recipientUid: targetOrder.buyerId,
+          recipientRole: 'Buyer',
+          title: 'Order Confirmed',
+          message: `Your order for ${targetOrder.productName} (${targetOrder.quantityKg} kg) was confirmed by the seller.`,
+          type: 'order_confirmed',
+          orderId,
+        });
+      }
       setRefreshTick((t) => t + 1);
     } catch (error) {
       setMarketplaceError(formatFirebaseError(error));
@@ -393,7 +313,44 @@ export default function App() {
   const handleRejectFarmerOrder = async (orderId) => {
     setMarketplaceError('');
     try {
+      const targetOrder = farmerOrders.find((o) => o.id === orderId);
       await updateOrderStatus(orderId, user?.uid, 'Rejected');
+      if (targetOrder?.buyerId) {
+        await createNotification({
+          recipientUid: targetOrder.buyerId,
+          recipientRole: 'Buyer',
+          title: 'Order Rejected',
+          message: `Your order request for ${targetOrder.productName} was declined by the seller.`,
+          type: 'order_rejected',
+          orderId,
+        });
+      }
+      setRefreshTick((t) => t + 1);
+    } catch (error) {
+      setMarketplaceError(formatFirebaseError(error));
+    }
+  };
+
+  const handleSaveTracking = async (order) => {
+    setMarketplaceError('');
+    try {
+      await updateOrderTracking(order.id, user?.uid, {
+        trackingNumber: trackingNumberInput,
+        deliveryService: deliveryServiceInput,
+      });
+      if (order.buyerId) {
+        await createNotification({
+          recipientUid: order.buyerId,
+          recipientRole: 'Buyer',
+          title: 'Tracking Updated',
+          message: `${order.productName}: ${deliveryServiceInput.trim()} (Tracking: ${trackingNumberInput.trim()})`,
+          type: 'tracking_updated',
+          orderId: order.id,
+        });
+      }
+      setEditingTrackingOrderId('');
+      setTrackingNumberInput('');
+      setDeliveryServiceInput('');
       setRefreshTick((t) => t + 1);
     } catch (error) {
       setMarketplaceError(formatFirebaseError(error));
@@ -403,7 +360,18 @@ export default function App() {
   const handleCompleteFarmerOrder = async (orderId) => {
     setMarketplaceError('');
     try {
+      const targetOrder = farmerOrders.find((o) => o.id === orderId);
       await updateOrderStatus(orderId, user?.uid, 'Completed');
+      if (targetOrder?.buyerId) {
+        await createNotification({
+          recipientUid: targetOrder.buyerId,
+          recipientRole: 'Buyer',
+          title: 'Order Completed',
+          message: `Your order for ${targetOrder.productName} is complete. You can now leave a seller review!`,
+          type: 'order_completed',
+          orderId,
+        });
+      }
       setRefreshTick((t) => t + 1);
     } catch (error) {
       setMarketplaceError(formatFirebaseError(error));
@@ -426,6 +394,16 @@ export default function App() {
         listingId: product.id,
         quantityKg: quantity,
       });
+      if (product.farmerId) {
+        await createNotification({
+          recipientUid: product.farmerId,
+          recipientRole: 'Farmer',
+          title: 'New Order Request',
+          message: `${user?.name || 'A buyer'} placed an order for ${quantity} kg of ${product.name}.`,
+          type: 'order_placed',
+          orderId: created.id,
+        });
+      }
       setLastPlacedOrderId(created.id);
       setSelectedProductId('');
       setBuyerTab('orders');
@@ -438,11 +416,52 @@ export default function App() {
   const handleMarkOrderCompleted = async (orderId) => {
     setMarketplaceError('');
     try {
+      const targetOrder = buyerOrders.find((o) => o.id === orderId);
       await updateOrderStatus(orderId, user?.uid, 'Completed');
+      if (targetOrder?.farmerId) {
+        await createNotification({
+          recipientUid: targetOrder.farmerId,
+          recipientRole: 'Farmer',
+          title: 'Order Completed by Buyer',
+          message: `${user?.name || 'Buyer'} marked ${targetOrder.productName} (${targetOrder.quantityKg} kg) as received.`,
+          type: 'order_completed',
+          orderId,
+        });
+      }
       setRefreshTick((t) => t + 1);
     } catch (error) {
       setMarketplaceError(formatFirebaseError(error));
     }
+  };
+
+  const handleSubmitReview = async ({
+    orderId,
+    sellerId,
+    productName,
+    rating,
+    comment,
+  }) => {
+    setMarketplaceError('');
+    await submitSellerReview({
+      orderId,
+      sellerId,
+      buyerId: user?.uid,
+      buyerName: user?.name || 'AgriRescue Buyer',
+      productName,
+      rating,
+      comment,
+    });
+    if (sellerId) {
+      await createNotification({
+        recipientUid: sellerId,
+        recipientRole: 'Farmer',
+        title: `New ${rating}★ Seller Review`,
+        message: `${user?.name || 'A buyer'} rated your ${productName || 'order'} ${rating}/5 stars.`,
+        type: 'review_received',
+        orderId,
+      });
+    }
+    setRefreshTick((t) => t + 1);
   };
 
   const handleCancelBuyerOrder = async (orderId) => {
@@ -455,15 +474,22 @@ export default function App() {
     }
   };
 
+  const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
+
   const renderProfileView = (roleLabel) => (
     <ProfileScreen
       userName={user?.name || `AgriRescue ${roleLabel}`}
       userEmail={user?.email || 'user@agrirescue.app'}
       userLocation={user?.location || ''}
+      userContactNumber={user?.contactNumber || ''}
+      userPhotoUri={user?.photoUri || ''}
+      userExperience={user?.experience || ''}
+      sellerReviews={reviews.filter((r) => r.sellerId === user?.uid)}
+      unreadNotificationsCount={unreadNotificationsCount}
       role={roleLabel}
       isFirebaseBacked={isFirebaseConfigured && Boolean(user?.uid)}
-      googleVerified={Boolean(user?.googleVerified)}
       onUpdateProfile={handleUpdateUserProfile}
+      onOpenNotifications={() => setOverlayScreen('notifications')}
       onOpenPrimaryWork={() => {
         if (roleLabel === 'Farmer') {
           setFarmerTab('listings');
@@ -488,6 +514,23 @@ export default function App() {
 
   const renderOverlayScreen = () => {
     const isFarmer = user?.role === 'Farmer';
+    if (overlayScreen === 'notifications') {
+      return (
+        <NotificationsScreen
+          notifications={notifications}
+          onBack={() => setOverlayScreen('')}
+          onMarkRead={async (notifId) => {
+            await markNotificationRead(notifId);
+            setRefreshTick((t) => t + 1);
+          }}
+          onMarkAllRead={async () => {
+            await markAllNotificationsRead(user?.uid, notifications);
+            setRefreshTick((t) => t + 1);
+          }}
+        />
+      );
+    }
+
     if (overlayScreen === 'aiChat') {
       return (
         <AIChatScreen
@@ -643,14 +686,80 @@ export default function App() {
                     ) : null}
 
                     {isAccepted ? (
-                      <CustomButton
-                        title="Mark Completed"
-                        variant="secondary"
-                        size="sm"
-                        fullWidth={false}
-                        onPress={() => handleCompleteFarmerOrder(order.id)}
-                        style={styles.orderActionBtn}
-                      />
+                      <View style={styles.acceptedSection}>
+                        {order.trackingNumber || order.deliveryService ? (
+                          <View style={styles.trackingSummary}>
+                            <Text style={styles.trackingSummaryTitle}>
+                              🚚 {order.deliveryService} • Tracking:{' '}
+                              {order.trackingNumber}
+                            </Text>
+                          </View>
+                        ) : null}
+
+                        {editingTrackingOrderId === order.id ? (
+                          <View style={styles.trackingForm}>
+                            <InputField
+                              label="Delivery Service"
+                              value={deliveryServiceInput}
+                              onChangeText={setDeliveryServiceInput}
+                              placeholder="e.g. PickMe Flash / Domex"
+                            />
+                            <InputField
+                              label="Tracking Number"
+                              value={trackingNumberInput}
+                              onChangeText={setTrackingNumberInput}
+                              placeholder="e.g. TRK-982341"
+                            />
+                            <View style={styles.farmerOrderActions}>
+                              <CustomButton
+                                title="Save Tracking"
+                                variant="primary"
+                                size="sm"
+                                fullWidth={false}
+                                onPress={() => handleSaveTracking(order)}
+                              />
+                              <CustomButton
+                                title="Cancel"
+                                variant="outline"
+                                size="sm"
+                                fullWidth={false}
+                                onPress={() => setEditingTrackingOrderId('')}
+                              />
+                            </View>
+                          </View>
+                        ) : (
+                          <View style={styles.farmerOrderActions}>
+                            <CustomButton
+                              title={
+                                order.trackingNumber
+                                  ? 'Edit Tracking'
+                                  : 'Update Tracking'
+                              }
+                              variant="outline"
+                              size="sm"
+                              fullWidth={false}
+                              onPress={() => {
+                                setEditingTrackingOrderId(order.id);
+                                setTrackingNumberInput(
+                                  order.trackingNumber || ''
+                                );
+                                setDeliveryServiceInput(
+                                  order.deliveryService || ''
+                                );
+                              }}
+                              style={styles.orderActionBtn}
+                            />
+                            <CustomButton
+                              title="Mark Completed"
+                              variant="secondary"
+                              size="sm"
+                              fullWidth={false}
+                              onPress={() => handleCompleteFarmerOrder(order.id)}
+                              style={styles.orderActionBtn}
+                            />
+                          </View>
+                        )}
+                      </View>
                     ) : null}
                   </View>
                 );
@@ -680,6 +789,8 @@ export default function App() {
           handleOpenAddProduct(tip.presetCategory || '')
         }
         onOpenAIChat={() => setOverlayScreen('aiChat')}
+        onOpenNotifications={() => setOverlayScreen('notifications')}
+        unreadNotificationsCount={unreadNotificationsCount}
         onOpenProfile={() => setFarmerTab('profile')}
       />
     );
@@ -693,6 +804,9 @@ export default function App() {
       return (
         <ProductDetails
           product={selectedProduct}
+          sellerReviews={reviews.filter(
+            (r) => r.sellerId === selectedProduct?.farmerId
+          )}
           isFavorite={Boolean(favorites[selectedProductId])}
           onToggleFavorite={toggleFavorite}
           onBack={() => setSelectedProductId('')}
@@ -708,6 +822,7 @@ export default function App() {
           lastPlacedOrderId={lastPlacedOrderId}
           onMarkCompleted={handleMarkOrderCompleted}
           onCancelOrder={handleCancelBuyerOrder}
+          onSubmitReview={handleSubmitReview}
           onBrowseMarketplace={() => setBuyerTab('home')}
         />
       );
@@ -725,6 +840,8 @@ export default function App() {
         onToggleFavorite={toggleFavorite}
         onSelectProduct={(item) => setSelectedProductId(item.id)}
         onOpenAIChat={() => setOverlayScreen('aiChat')}
+        onOpenNotifications={() => setOverlayScreen('notifications')}
+        unreadNotificationsCount={unreadNotificationsCount}
       />
     );
   };
@@ -759,8 +876,6 @@ export default function App() {
             setCurrentScreen('welcome');
           }}
           onLoginSuccess={handleLoginSubmit}
-          onGoogleLogin={() => handleGoogleAuthPress('login')}
-          onFacebookLogin={() => handleFacebookAuthPress('login')}
           onForgotPassword={handleForgotPassword}
           onNavigateToRegister={() => {
             setAuthError('');
@@ -780,8 +895,6 @@ export default function App() {
             setCurrentScreen('welcome');
           }}
           onRegisterSuccess={handleRegisterContinue}
-          onGoogleRegister={() => handleGoogleAuthPress('register')}
-          onFacebookRegister={() => handleFacebookAuthPress('register')}
           onNavigateToLogin={() => {
             setAuthError('');
             setCurrentScreen('login');
@@ -810,10 +923,24 @@ export default function App() {
       return renderOverlayScreen();
     }
 
+    const renderFloatingAIButton = () => (
+      <TouchableOpacity
+        activeOpacity={0.88}
+        onPress={() => setOverlayScreen('aiChat')}
+        accessibilityRole="button"
+        accessibilityLabel="WhatsApp style AI Assistant"
+        style={styles.floatingAiButton}
+      >
+        <Text style={styles.floatingAiIcon}>💬</Text>
+        <Text style={styles.floatingAiLabel}>AI</Text>
+      </TouchableOpacity>
+    );
+
     if (user?.role === 'Farmer') {
       return (
         <View style={styles.homeContainer}>
           {renderFarmerContent()}
+          {!isAddingProduct ? renderFloatingAIButton() : null}
           {!isAddingProduct ? (
             <BottomNavigation
               tabs={FARMER_TABS}
@@ -828,6 +955,7 @@ export default function App() {
     return (
       <View style={styles.homeContainer}>
         {renderBuyerContent()}
+        {!selectedProductId ? renderFloatingAIButton() : null}
         {!selectedProductId ? (
           <BottomNavigation
             activeTab={buyerTab}
@@ -940,5 +1068,51 @@ const styles = StyleSheet.create({
   },
   roleBadge: {
     marginTop: SPACING.sm,
+  },
+  acceptedSection: {
+    marginTop: SPACING.sm,
+  },
+  trackingSummary: {
+    backgroundColor: COLORS.lightGreen,
+    borderRadius: RADIUS.sm,
+    padding: SPACING.sm,
+    marginBottom: SPACING.xs,
+  },
+  trackingSummaryTitle: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.primaryDark,
+  },
+  trackingForm: {
+    marginTop: SPACING.sm,
+    padding: SPACING.sm,
+    backgroundColor: COLORS.background,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  floatingAiButton: {
+    position: 'absolute',
+    right: 18,
+    bottom: 84,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: COLORS.white,
+    ...SHADOWS.card,
+    elevation: 8,
+  },
+  floatingAiIcon: {
+    fontSize: 20,
+    lineHeight: 22,
+  },
+  floatingAiLabel: {
+    color: COLORS.white,
+    fontSize: 10,
+    fontWeight: '800',
   },
 });
