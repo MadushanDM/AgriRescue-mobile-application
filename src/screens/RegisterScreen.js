@@ -48,8 +48,13 @@ export default function RegisterScreen({
 
     if (!password) {
       nextErrors.password = 'Please create a password.';
+<<<<<<< HEAD
     } else if (password.length < 6) {
       nextErrors.password = 'Password must be at least 6 characters.';
+=======
+    } else if (password.length < 8) {
+      nextErrors.password = 'Password must be at least 8 characters.';
+>>>>>>> teammate/main
     }
 
     setErrors(nextErrors);
@@ -131,6 +136,12 @@ export default function RegisterScreen({
           placeholder="Email Address"
           keyboardType="email-address"
           autoCapitalize="none"
+<<<<<<< HEAD
+=======
+          autoCorrect={false}
+          autoComplete="email"
+          textContentType="emailAddress"
+>>>>>>> teammate/main
           leftIcon="✉"
           error={errors.email}
         />
@@ -146,6 +157,13 @@ export default function RegisterScreen({
           }}
           placeholder="Password"
           secureTextEntry
+<<<<<<< HEAD
+=======
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="new-password"
+          textContentType="newPassword"
+>>>>>>> teammate/main
           leftIcon="🔒"
           error={errors.password}
         />
@@ -170,7 +188,11 @@ export default function RegisterScreen({
           <Text style={styles.dividerText}>or</Text>
           <View style={styles.dividerLine} />
         </View>
+<<<<<<< HEAD
 
+=======
+     {/*
+>>>>>>> teammate/main
         <CustomButton
           title="Continue with Google (Gmail)"
           variant="outline"
@@ -179,8 +201,12 @@ export default function RegisterScreen({
           disabled={loading}
           onPress={handleGooglePress}
           style={styles.socialButton}
+<<<<<<< HEAD
         />
 
+=======
+        />*/}
+>>>>>>> teammate/main
         <CustomButton
           title="Continue with Facebook"
           variant="outline"

@@ -2,23 +2,48 @@
   "name": "agrirescue",
   "version": "1.0.0",
   "main": "index.js",
+<<<<<<< HEAD
+=======
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+>>>>>>> teammate/main
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.1.1",
     "expo-auth-session": "~58.0.20",
+<<<<<<< HEAD
+=======
+    "expo-constants": "~58.0.16",
+>>>>>>> teammate/main
     "expo-crypto": "~58.0.9",
     "expo-status-bar": "~58.0.5",
     "expo-web-browser": "~58.1.0",
     "firebase": "^13.4.0",
     "react": "19.3.0",
+<<<<<<< HEAD
     "react-native": "0.88.1"
+=======
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.9.1"
+>>>>>>> teammate/main
   },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
+<<<<<<< HEAD
     "web": "expo start --web",
     "server": "node --env-file-if-exists=.env server/geminiProxy.js"
   },
   "private": true
+=======
+    "build:android": "expo run:android",
+    "build:ios": "expo run:ios",
+    "server": "node server/geminiProxy.js",
+    "doctor": "expo-doctor",
+    "check-deps": "expo install --check"
+  }
+>>>>>>> teammate/main
 }

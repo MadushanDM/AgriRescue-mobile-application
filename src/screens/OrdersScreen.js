@@ -7,11 +7,18 @@ import {
   View,
 } from 'react-native';
 import CustomButton from '../components/CustomButton';
+<<<<<<< HEAD
+=======
+import { isOrderExpired } from '../services/marketplaceService';
+>>>>>>> teammate/main
 import { COLORS } from '../constants/colors';
 import {
   COMMON_STYLES,
   RADIUS,
+<<<<<<< HEAD
   SHADOWS,
+=======
+>>>>>>> teammate/main
   SPACING,
   TYPOGRAPHY,
 } from '../constants/styles';
@@ -27,6 +34,10 @@ export default function OrdersScreen({
   lastPlacedOrderId = '',
   onMarkCompleted,
   onCancelOrder,
+<<<<<<< HEAD
+=======
+  onDeleteOrder,
+>>>>>>> teammate/main
   onBrowseMarketplace,
 }) {
   const [selectedFilter, setSelectedFilter] = useState('All');
@@ -149,6 +160,10 @@ export default function OrdersScreen({
               order.status === 'Cancelled' || order.status === 'Rejected';
             const isAccepted = order.status === 'Accepted';
             const isPending = order.status === 'Pending';
+<<<<<<< HEAD
+=======
+            const isExpired = isOrderExpired(order);
+>>>>>>> teammate/main
             const isNew = order.id === lastPlacedOrderId;
 
             return (
@@ -188,7 +203,11 @@ export default function OrdersScreen({
                             isCancelled && styles.cancelledText,
                           ]}
                         >
+<<<<<<< HEAD
                           {order.status}
+=======
+                          {isExpired ? 'Expired' : order.status}
+>>>>>>> teammate/main
                         </Text>
                       </View>
                     </View>
@@ -217,7 +236,11 @@ export default function OrdersScreen({
 
                 {isAccepted || isPending ? (
                   <View style={styles.actionsRow}>
+<<<<<<< HEAD
                     {isAccepted && onMarkCompleted ? (
+=======
+                    {isAccepted && onMarkCompleted && !order.buyerConfirmed ? (
+>>>>>>> teammate/main
                       <CustomButton
                         title="Mark Received"
                         variant="secondary"
@@ -227,6 +250,15 @@ export default function OrdersScreen({
                       />
                     ) : null}
 
+<<<<<<< HEAD
+=======
+                    {isAccepted && order.buyerConfirmed ? (
+                      <Text style={TYPOGRAPHY.caption}>
+                        You confirmed receipt. Waiting for the farmer to confirm.
+                      </Text>
+                    ) : null}
+
+>>>>>>> teammate/main
                     {isPending && onCancelOrder ? (
                       <TouchableOpacity
                         onPress={() => onCancelOrder(order.id)}
@@ -237,6 +269,22 @@ export default function OrdersScreen({
                         <Text style={styles.cancelText}>Cancel Order</Text>
                       </TouchableOpacity>
                     ) : null}
+<<<<<<< HEAD
+=======
+
+                    {isCancelled && onDeleteOrder ? (
+                    <View style={styles.actionsRow}>
+                    <TouchableOpacity
+                      onPress={() => onDeleteOrder(order.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Delete order ${order.productName}`}
+                      style={styles.cancelButton}
+                    >
+                      <Text style={styles.cancelText}>Delete Order</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
+>>>>>>> teammate/main
                   </View>
                 ) : null}
               </View>

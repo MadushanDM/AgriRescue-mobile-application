@@ -10,16 +10,29 @@ import CustomButton from '../components/CustomButton';
 import InputField from '../components/InputField';
 import { COLORS } from '../constants/colors';
 import { COMMON_STYLES, RADIUS, SHADOWS, SPACING, TYPOGRAPHY } from '../constants/styles';
+<<<<<<< HEAD
+=======
+import { SAMPLE_LOGIN } from '../services/authService';
+>>>>>>> teammate/main
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
+<<<<<<< HEAD
  * Login screen with sample email/password validation, demo quick-fill,
  * forgot-password feedback, and temporary Google sign-in action.
+=======
+ * Login screen with email/password validation, optional demo quick-fill
+ * (development builds only), forgot-password feedback, and Google / Facebook sign-in.
+>>>>>>> teammate/main
  */
 export default function LoginScreen({
   loading = false,
   authError = '',
+<<<<<<< HEAD
+=======
+  showSampleLogin = false,
+>>>>>>> teammate/main
   onBack,
   onLoginSuccess,
   onGoogleLogin,
@@ -66,8 +79,13 @@ export default function LoginScreen({
   };
 
   const handleFillSample = () => {
+<<<<<<< HEAD
     setEmail('john.farmer@agrirescue.app');
     setPassword('agri1234');
+=======
+    setEmail(SAMPLE_LOGIN.email);
+    setPassword(SAMPLE_LOGIN.password);
+>>>>>>> teammate/main
     setErrors({});
     setInfoMessage('Sample credentials filled. Tap Login to continue.');
   };
@@ -163,6 +181,12 @@ export default function LoginScreen({
           placeholder="Email Address"
           keyboardType="email-address"
           autoCapitalize="none"
+<<<<<<< HEAD
+=======
+          autoCorrect={false}
+          autoComplete="email"
+          textContentType="emailAddress"
+>>>>>>> teammate/main
           leftIcon="✉"
           error={errors.email}
         />
@@ -178,12 +202,20 @@ export default function LoginScreen({
           }}
           placeholder="Password"
           secureTextEntry
+<<<<<<< HEAD
+=======
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="current-password"
+          textContentType="password"
+>>>>>>> teammate/main
           leftIcon="🔒"
           error={errors.password}
           containerStyle={styles.passwordField}
         />
 
         <View style={styles.helperRow}>
+<<<<<<< HEAD
           <TouchableOpacity
             onPress={handleFillSample}
             accessibilityRole="button"
@@ -191,6 +223,19 @@ export default function LoginScreen({
           >
             <Text style={styles.sampleLink}>Use Sample Login</Text>
           </TouchableOpacity>
+=======
+          {showSampleLogin ? (
+            <TouchableOpacity
+              onPress={handleFillSample}
+              accessibilityRole="button"
+              accessibilityLabel="Use sample credentials"
+            >
+              <Text style={styles.sampleLink}>Use Sample Login</Text>
+            </TouchableOpacity>
+          ) : (
+            <View />
+          )}
+>>>>>>> teammate/main
 
           <TouchableOpacity
             onPress={handleForgotPassword}
@@ -227,8 +272,12 @@ export default function LoginScreen({
           <Text style={styles.dividerText}>or</Text>
           <View style={styles.dividerLine} />
         </View>
+<<<<<<< HEAD
 
         <CustomButton
+=======
+        {/*<CustomButton
+>>>>>>> teammate/main
           title="Continue with Google (Gmail)"
           variant="outline"
           size="md"
@@ -236,8 +285,12 @@ export default function LoginScreen({
           disabled={loading}
           onPress={handleGooglePress}
           style={styles.socialButton}
+<<<<<<< HEAD
         />
 
+=======
+        />*/}
+>>>>>>> teammate/main
         <CustomButton
           title="Continue with Facebook"
           variant="outline"

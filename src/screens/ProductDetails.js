@@ -30,7 +30,16 @@ export default function ProductDetails({
   onPlaceOrder,
 }) {
   const maxAvailable = Math.max(0, Number(product?.quantityKg) || 0);
+<<<<<<< HEAD
   const [quantity, setQuantity] = useState(maxAvailable > 0 ? 1 : 0);
+=======
+  const [requestedQuantity, setRequestedQuantity] = useState(
+    maxAvailable > 0 ? 1 : 0
+  );
+  // Stock can change while this screen is open: never show or order more than is left.
+  const quantity =
+    maxAvailable > 0 ? Math.min(Math.max(requestedQuantity, 1), maxAvailable) : 0;
+>>>>>>> teammate/main
 
   if (!product) {
     return (
@@ -51,11 +60,19 @@ export default function ProductDetails({
   const isOutOfStock = maxAvailable <= 0;
 
   const handleDecrement = () => {
+<<<<<<< HEAD
     setQuantity((prev) => Math.max(1, prev - 1));
   };
 
   const handleIncrement = () => {
     setQuantity((prev) => Math.min(maxAvailable, prev + 1));
+=======
+    setRequestedQuantity(Math.max(1, quantity - 1));
+  };
+
+  const handleIncrement = () => {
+    setRequestedQuantity(Math.min(maxAvailable, quantity + 1));
+>>>>>>> teammate/main
   };
 
   const handleOrder = () => {

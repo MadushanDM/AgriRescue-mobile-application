@@ -2,6 +2,30 @@ import {
   matchProductToBuyers,
   SAMPLE_BUYER_PROFILES,
 } from '../utils/matchingAlgorithm';
+<<<<<<< HEAD
+=======
+import { auth } from './firebase';
+
+/**
+ * Builds request headers for the Gemini proxy. The signed-in user's Firebase ID
+ * token is attached so the proxy can reject anonymous callers. The token is
+ * never sent over plain http:// outside development builds.
+ */
+async function getProxyHeaders(url) {
+  const headers = { 'Content-Type': 'application/json' };
+  const isSecure = /^https:\/\//i.test(url);
+  const allowCleartext = typeof __DEV__ !== 'undefined' && __DEV__ === true;
+  try {
+    const currentUser = auth?.currentUser;
+    if (currentUser && (isSecure || allowCleartext)) {
+      headers.Authorization = `Bearer ${await currentUser.getIdToken()}`;
+    }
+  } catch (_err) {
+    // Continue without a token; the proxy decides whether that is allowed.
+  }
+  return headers;
+}
+>>>>>>> teammate/main
 
 export const SAFETY_DISCLAIMER =
   'Suggestions are informational only and do not determine food safety, exact shelf life, or actual buyer availability.';
@@ -133,7 +157,11 @@ export async function getFoodRescueRecommendations(input) {
   try {
     const response = await fetch(proxyUrl, {
       method: 'POST',
+<<<<<<< HEAD
       headers: { 'Content-Type': 'application/json' },
+=======
+      headers: await getProxyHeaders(proxyUrl),
+>>>>>>> teammate/main
       signal: controller ? controller.signal : undefined,
       body: JSON.stringify({
         produceName: input.produceName,
@@ -331,7 +359,11 @@ export async function sendChatbotMessage({ message, role = 'Buyer', items = [] }
   try {
     const response = await fetch(chatUrl, {
       method: 'POST',
+<<<<<<< HEAD
       headers: { 'Content-Type': 'application/json' },
+=======
+      headers: await getProxyHeaders(chatUrl),
+>>>>>>> teammate/main
       signal: controller ? controller.signal : undefined,
       body: JSON.stringify({
         message: trimmed,

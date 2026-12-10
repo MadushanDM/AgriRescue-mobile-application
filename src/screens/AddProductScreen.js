@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import React, { useState } from 'react';
+=======
+import React, { useEffect, useRef, useState } from 'react';
+>>>>>>> teammate/main
 import {
   Image,
   ScrollView,
@@ -50,6 +54,17 @@ export default function AddProductScreen({
   onBack,
   onAddProduct,
 }) {
+<<<<<<< HEAD
+=======
+  const [submitting, setSubmitting] = useState(false);
+  const isMountedRef = useRef(true);
+  useEffect(
+    () => () => {
+      isMountedRef.current = false;
+    },
+    []
+  );
+>>>>>>> teammate/main
   const [name, setName] = useState('');
   const [category, setCategory] = useState(initialCategory);
   const [quantityKg, setQuantityKg] = useState('');
@@ -124,8 +139,13 @@ export default function AddProductScreen({
     return Object.keys(nextErrors).length === 0;
   };
 
+<<<<<<< HEAD
   const handleSubmit = () => {
     if (!validateForm()) {
+=======
+  const handleSubmit = async () => {
+    if (submitting || !validateForm()) {
+>>>>>>> teammate/main
       return;
     }
 
@@ -146,7 +166,16 @@ export default function AddProductScreen({
     };
 
     if (onAddProduct) {
+<<<<<<< HEAD
       onAddProduct(newProduct);
+=======
+      setSubmitting(true);
+      try {
+        await onAddProduct(newProduct);
+      } finally {
+        if (isMountedRef.current) setSubmitting(false);
+      }
+>>>>>>> teammate/main
     }
   };
 
@@ -408,6 +437,10 @@ export default function AddProductScreen({
           title="List Product"
           variant="primary"
           size="lg"
+<<<<<<< HEAD
+=======
+          loading={submitting}
+>>>>>>> teammate/main
           onPress={handleSubmit}
           style={styles.submitButton}
         />

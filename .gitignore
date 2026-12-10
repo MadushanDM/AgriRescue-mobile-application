@@ -40,3 +40,18 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+<<<<<<< HEAD
+=======
+
+# firebase
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.firebase/
+.firebaserc
+
+# google-services / signing files (never commit)
+google-services.json
+GoogleService-Info.plist
+*.keystore
+>>>>>>> teammate/main

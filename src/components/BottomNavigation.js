@@ -1,5 +1,9 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+<<<<<<< HEAD
+=======
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+>>>>>>> teammate/main
 import { COLORS } from '../constants/colors';
 import { RADIUS, SHADOWS, SPACING } from '../constants/styles';
 
@@ -7,7 +11,11 @@ export const DEFAULT_TABS = [
   { key: 'home', label: 'Home', icon: '⌂' },
   { key: 'explore', label: 'Explore', icon: '⌕' },
   { key: 'orders', label: 'Orders', icon: '☷' },
+<<<<<<< HEAD
   { key: 'profile', label: 'Profile', icon: '☺' },
+=======
+  { key: 'profile', label: 'Profile', icon: '👤' },
+>>>>>>> teammate/main
 ];
 
 /**
@@ -19,8 +27,21 @@ export default function BottomNavigation({
   onTabPress,
   style,
 }) {
+<<<<<<< HEAD
   return (
     <View style={[styles.container, style]} accessibilityRole="tablist">
+=======
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={[
+        styles.container,
+        { paddingBottom: Math.max(insets.bottom, SPACING.md) },
+        style,
+      ]}
+      accessibilityRole="tablist"
+    >
+>>>>>>> teammate/main
       {tabs.map((tab) => {
         const isActive = tab.key === activeTab;
 
